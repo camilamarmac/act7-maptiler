@@ -1,0 +1,43 @@
+<script>
+    const map = new maplibregl.Map({
+      container: 'map',
+      style: 'https://api.maptiler.com/maps/01a1a2d9-cfb0-7cf6-bc80-9ad1810e55f7/style.json?key=q7wcy7M80x6UquIsXSXy',
+      center: [-58.79, -34.35],
+      zoom: 11
+    });
+    map.addControl(new maplibregl.NavigationControl());
+
+    map.on('load', () => {
+      // 1. Busca automáticamente las capas cuyo nombre incluye "establecimientos"
+      const capasEscuelas = map.getStyle().layers
+        .filter(capa => capa.id.toLowerCase().includes('establecimientos'))
+        .map(capa => capa.id);
+
+      capasEscuelas.forEach(capaId => {
+        // 2. Cambia el cursor a "manito" al pasar sobre un punto
+        map.on('mouseenter', capaId, () => {
+          map.getCanvas().style.cursor = 'pointer';
+        });
+        map.on('mouseleave', capaId, () => {
+          map.getCanvas().style.cursor = '';
+        });
+
+        // 3. Abre el popup al hacer clic en un punto
+        map.on('click', capaId, (e) => {
+          const props = e.features[0].properties;
+          const coords = e.features[0].geometry.coordinates.slice();
+
+          let contenido = '<div style="font-family: sans-serif; font-size: 12px; max-height: 200px; overflow-y: auto;">';
+          for (const [campo, valor] of Object.entries(props)) {
+            contenido += `<strong>${campo}:</strong> ${valor}<br>`;
+          }
+          contenido += '</div>';
+
+          new maplibregl.Popup()
+            .setLngLat(coords)
+            .setHTML(contenido)
+            .addTo(map);
+        });
+      });
+    });
+  </script>
